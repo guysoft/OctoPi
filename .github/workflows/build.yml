@@ -118,3 +118,21 @@ jobs:
       image-artifact-name: octopi-arm64
       distro-name: OctoPi
       timeout-minutes: 45
+
+  notify-publisher:
+    if: >-
+      github.repository == 'guysoft/OctoPi' &&
+      github.event_name == 'schedule' && github.ref == 'refs/heads/devel'
+    needs: [build, e2e-test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: 🚀 Trigger OctoPi-CI publish
+        # Publishing is a separate repository; a missing token only defers it
+        # to the daily fallback sweep in OctoPi-CI.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.OCTOPI_CI_DISPATCH_TOKEN }}
+        run: |
+          jq -n --arg id "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" --arg sha "$GITHUB_SHA" \
+            '{event_type: "octopi-build", client_payload: {run_id: $id, run_attempt: $attempt, sha: $sha}}' \
+            | gh api repos/guysoft/OctoPi-CI/dispatches --input -
