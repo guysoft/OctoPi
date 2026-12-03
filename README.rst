@@ -66,6 +66,10 @@ Features
 Developing
 ----------
 
+GitHub Actions builds and tests the armhf and arm64 images here. The
+`OctoPi-CI repository <https://github.com/guysoft/OctoPi-CI>`_ publishes
+the tested nightly images and updates the Raspberry Pi Imager feed.
+
 Requirements
 ~~~~~~~~~~~~
 

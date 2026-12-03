@@ -6,8 +6,26 @@ on:
   schedule:
     - cron: '0 0 * * *'
 
+permissions:
+  contents: read
+
 jobs:
+  source:
+    runs-on: ubuntu-latest
+    outputs:
+      custompios: ${{ steps.revision.outputs.sha }}
+    steps:
+      - name: ⬇ Checkout CustomPiOS
+        uses: actions/checkout@v4
+        with:
+          repository: guysoft/CustomPiOS
+          ref: devel
+          persist-credentials: false
+      - id: revision
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: source
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -19,57 +37,79 @@ jobs:
           - board: raspberrypiarm64
             arch: arm64
     steps:
-      - name: Install Dependencies
+      - name: 🏗 Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y coreutils p7zip-full python3-git python3-yaml file
           sudo apt-get install -y qemu-user-static || sudo apt-get install -y qemu-user-binfmt
 
-      - name: Checkout CustomPiOS
+      - name: ⬇ Checkout CustomPiOS
         uses: actions/checkout@v4
         with:
           repository: 'guysoft/CustomPiOS'
-          ref: devel
+          ref: ${{ needs.source.outputs.custompios }}
           path: CustomPiOS
+          persist-credentials: false
 
-      - name: Checkout Project Repository
+      - name: ⬇ Checkout project repository
         uses: actions/checkout@v4
         with:
           path: repository
           submodules: true
+          persist-credentials: false
 
-      - name: Update CustomPiOS Paths
+      - name: 🏗 Update CustomPiOS paths
         run: |
           cd repository/src
           ../../CustomPiOS/src/update-custompios-paths
 
-      - name: Download Base Image
+      - name: ⬇ Download base image
         run: |
           cd repository/src
           export DIST_PATH=$(pwd)
           export CUSTOM_PI_OS_PATH=$(cat custompios_path)
           export BASE_BOARD=${{ matrix.board }}
           $CUSTOM_PI_OS_PATH/base_image_downloader_wrapper.sh
+          directory="image-$BASE_BOARD"
+          if [[ "$BASE_BOARD" == raspberrypiarmv6 ]]; then directory=image; fi
+          shopt -s nullglob
+          files=("$directory"/*.img.xz "$directory"/*.zip)
+          test "${#files[@]}" -eq 1
+          sha256sum "${files[0]}" > "$RUNNER_TEMP/octopi-base.sha256"
 
-      - name: Build Image
+      - name: 🔨 Build image
         run: |
           sudo modprobe loop
           cd repository/src
           sudo BASE_BOARD=${{ matrix.board }} bash -x ./build_dist
 
-      - name: Copy output
-        id: copy
+      - name: 🧪 Check and package the built image
+        env:
+          ARCH: ${{ matrix.arch }}
+          CUSTOMPIOS_SHA: ${{ needs.source.outputs.custompios }}
         run: |
-          source repository/src/config
-          NOW=$(date +"%Y-%m-%d-%H%M")
-          IMAGE="${NOW}-octopi-${DIST_VERSION}-${{ matrix.arch }}"
-          cp repository/src/workspace/*.img ${IMAGE}.img
-          echo "image=${IMAGE}" >> $GITHUB_OUTPUT
+          cd repository
+          shopt -s nullglob
+          images=(src/workspace/*.img)
+          test "${#images[@]}" -eq 1
+          sudo bash testing/check-image-config.sh "${images[0]}"
+          source src/config
+          python3 scripts/package-image.py "${images[0]}"
 
-      - uses: actions/upload-artifact@v4
+      - name: ⬆ Upload built image
+        uses: actions/upload-artifact@v4
         with:
           name: octopi-${{ matrix.arch }}
-          path: ${{ steps.copy.outputs.image }}.img
+          path: repository/src/workspace/*.img
+          if-no-files-found: error
+
+      - name: ⬆ Upload publish artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: octopi-publish-${{ matrix.arch }}
+          path: repository/publish/
+          compression-level: 0
+          if-no-files-found: error
 
   e2e-test:
     needs: build
