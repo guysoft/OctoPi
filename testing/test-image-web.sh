@@ -19,7 +19,7 @@ install -d -m 700 -o 1000 -g 1000 "$root/run/octoprint-test"
 if [[ -d "$root/home/pi/.octoprint" ]]; then
     cp -a "$root/home/pi/.octoprint/." "$root/run/octoprint-test/"
 fi
-HOME=/run/octoprint-test chroot --userspec=1000:1000 "$root" \
+HOME=/run/octoprint-test TMPDIR=/run/octoprint-test chroot --userspec=1000:1000 "$root" \
     /opt/octopi/oprint/bin/octoprint --basedir /run/octoprint-test \
     serve --host=127.0.0.1 --port=5000 >"$root/run/octoprint.log" 2>&1 &
 octoprint=$!
