@@ -4,12 +4,18 @@ from pathlib import Path
 import subprocess
 from zipfile import ZipFile
 
+import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 
 
-def test_package_image_cli(tmp_path, monkeypatch):
-    image = tmp_path / "workspace" / "octopi test.img"
+@pytest.mark.parametrize("target,arch,base,stem", [
+    ("armhf", "armhf", "2026-12-05-raspios-trixie-armhf-lite", "octopi-trixie-armhf-lite-1.2.0"),
+    ("arm64", "arm64", "2026-12-05-raspios-trixie-arm64-lite", "octopi-trixie-arm64-lite-1.2.0"),
+    ("lepotato", "arm64", "debian-13-base-arm64+aml-s905x-cc", "octopi-trixie-arm64-lepotato-1.2.0"),
+])
+def test_package_image_cli(tmp_path, monkeypatch, target, arch, base, stem):
+    image = tmp_path / "workspace" / f"{base}.img"
     image.parent.mkdir()
     image.write_bytes(b"test image")
     sidecar = image.parent / "ffmpeg-hls-arm.tar.gz"
@@ -17,7 +23,8 @@ def test_package_image_cli(tmp_path, monkeypatch):
     (tmp_path / "octopi-base.sha256").write_text("base-checksum  image.img.xz\n")
     for key, value in {
         "RUNNER_TEMP": str(tmp_path),
-        "ARCH": "armhf",
+        "ARCH": arch,
+        "TARGET": target,
         "GITHUB_SHA": "octopi",
         "CUSTOMPIOS_SHA": "custompios",
         "GITHUB_RUN_ID": "42",
@@ -35,11 +42,13 @@ def test_package_image_cli(tmp_path, monkeypatch):
     output = tmp_path / "publish"
     manifest = json.loads((output / "provenance.json").read_text())
     archive = output / manifest["archive"]
+    assert archive.name == f"{stem}.zip"
     with ZipFile(archive) as zipped:
-        assert zipped.namelist() == [image.name]
-        assert zipped.read(image.name) == image.read_bytes()
+        assert zipped.namelist() == [f"{stem}.img"]
+        assert zipped.read(f"{stem}.img") == image.read_bytes()
     assert (output / sidecar.name).read_bytes() == sidecar.read_bytes()
-    assert manifest["architecture"] == "armhf"
+    assert manifest["architecture"] == arch
+    assert manifest["target"] == target
     assert manifest["base_image"] == "base-checksum  image.img.xz"
     assert manifest["entry"]["description"]
     assert manifest["entry"]["extract_sha256"] == hashlib.sha256(image.read_bytes()).hexdigest()
