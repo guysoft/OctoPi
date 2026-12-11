@@ -9,9 +9,13 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize("arch", ["armhf", "arm64"])
-def test_package_image_cli(tmp_path, monkeypatch, arch):
-    image = tmp_path / "workspace" / f"2026-12-05-raspios-trixie-{arch}-lite.img"
+@pytest.mark.parametrize("target,arch,base,stem", [
+    ("armhf", "armhf", "2026-12-05-raspios-trixie-armhf-lite", "octopi-trixie-armhf-lite-1.2.0"),
+    ("arm64", "arm64", "2026-12-05-raspios-trixie-arm64-lite", "octopi-trixie-arm64-lite-1.2.0"),
+    ("lepotato", "arm64", "debian-13-base-arm64+aml-s905x-cc", "octopi-trixie-arm64-lepotato-1.2.0"),
+])
+def test_package_image_cli(tmp_path, monkeypatch, target, arch, base, stem):
+    image = tmp_path / "workspace" / f"{base}.img"
     image.parent.mkdir()
     image.write_bytes(b"test image")
     sidecar = image.parent / "ffmpeg-hls-arm.tar.gz"
@@ -20,6 +24,7 @@ def test_package_image_cli(tmp_path, monkeypatch, arch):
     for key, value in {
         "RUNNER_TEMP": str(tmp_path),
         "ARCH": arch,
+        "TARGET": target,
         "GITHUB_SHA": "octopi",
         "CUSTOMPIOS_SHA": "custompios",
         "GITHUB_RUN_ID": "42",
@@ -37,13 +42,13 @@ def test_package_image_cli(tmp_path, monkeypatch, arch):
     output = tmp_path / "publish"
     manifest = json.loads((output / "provenance.json").read_text())
     archive = output / manifest["archive"]
-    stem = f"octopi-trixie-{arch}-lite-1.2.0"
     assert archive.name == f"{stem}.zip"
     with ZipFile(archive) as zipped:
         assert zipped.namelist() == [f"{stem}.img"]
         assert zipped.read(f"{stem}.img") == image.read_bytes()
     assert (output / sidecar.name).read_bytes() == sidecar.read_bytes()
     assert manifest["architecture"] == arch
+    assert manifest["target"] == target
     assert manifest["base_image"] == "base-checksum  image.img.xz"
     assert manifest["entry"]["description"]
     assert manifest["entry"]["extract_sha256"] == hashlib.sha256(image.read_bytes()).hexdigest()

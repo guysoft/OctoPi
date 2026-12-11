@@ -66,9 +66,15 @@ Features
 Developing
 ----------
 
-GitHub Actions builds and tests the armhf and arm64 images here. The
+GitHub Actions builds the Raspberry Pi armhf and arm64 images and the Debian
+arm64 beta image for Libre Computer Le Potato (AML-S905X-CC). The Raspberry Pi
+arm64 image also runs an end-to-end test in QEMU. Le Potato CI checks the EFI
+partition, enabled services, and the OctoPrint setup wizard through HAProxy
+using binaries from the built image. It does not boot the board or test
+physical peripherals. The
 `OctoPi-CI repository <https://github.com/guysoft/OctoPi-CI>`_ publishes
-the tested nightly images and updates the Raspberry Pi Imager feed.
+the nightly images, promotes selected builds to RC and stable without
+rebuilding, and updates the Raspberry Pi Imager feed.
 
 Requirements
 ~~~~~~~~~~~~
