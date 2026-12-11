@@ -1,0 +1,8 @@
+# Use the Libre Computer bootloader and Debian boot layout, not Raspberry Pi
+# firmware or the Pi-specific legacy CSI camera setup.
+BASE_BOARD=debian_lepotato
+BASE_ADD_USER=yes
+BASE_ROOT_PARTITION=2
+BASE_BOOT_PARTITION=1
+BASE_IMAGE_ENLARGEROOT=5300
+MODULES="base(network, disable-services(octopi), password-for-sudo)"
