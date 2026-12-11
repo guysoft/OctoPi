@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -15,10 +16,15 @@ def sha256(path):
 
 
 def package_image(image, package, env):
+    arch = env["ARCH"]
+    match = re.fullmatch(r"\d{4}-\d{2}-\d{2}-(?:raspios|raspbian)-([a-z0-9]+)-(armhf|arm64)-lite\.img", image.name)
+    if not match or match[2] != arch:
+        raise ValueError(f"Unexpected Raspberry Pi base image: {image.name}")
+    name = f"octopi-{match[1]}-{arch}-lite-{env['DIST_VERSION']}"
     package.mkdir()
-    archive = package / image.with_suffix(".zip").name
+    archive = package / f"{name}.zip"
     with ZipFile(archive, "w", compression=ZIP_DEFLATED, compresslevel=6) as output:
-        output.write(image, arcname=image.name)
+        output.write(image, arcname=f"{name}.img")
 
     for sidecar in image.parent.glob("ffmpeg-hls-*.tar.gz"):
         if sidecar.is_file():
