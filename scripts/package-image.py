@@ -16,11 +16,17 @@ def sha256(path):
 
 
 def package_image(image, package, env):
-    arch = env["ARCH"]
-    match = re.fullmatch(r"\d{4}-\d{2}-\d{2}-(?:raspios|raspbian)-([a-z0-9]+)-(armhf|arm64)-lite\.img", image.name)
-    if not match or match[2] != arch:
-        raise ValueError(f"Unexpected Raspberry Pi base image: {image.name}")
-    name = f"octopi-{match[1]}-{arch}-lite-{env['DIST_VERSION']}"
+    target = env["TARGET"]
+    if target == "lepotato":
+        if image.name != "debian-13-base-arm64+aml-s905x-cc.img" or env["ARCH"] != "arm64":
+            raise ValueError(f"Unexpected Le Potato base image: {image.name}")
+        stem = "octopi-trixie-arm64-lepotato"
+    else:
+        match = re.fullmatch(r"\d{4}-\d{2}-\d{2}-(?:raspios|raspbian)-([a-z0-9]+)-(armhf|arm64)-lite\.img", image.name)
+        if not match or match[2] != target or target != env["ARCH"]:
+            raise ValueError(f"Unexpected Raspberry Pi base image: {image.name}")
+        stem = f"octopi-{match[1]}-{target}-lite"
+    name = f"{stem}-{env['DIST_VERSION']}"
     package.mkdir()
     archive = package / f"{name}.zip"
     with ZipFile(archive, "w", compression=ZIP_DEFLATED, compresslevel=6) as output:
@@ -33,6 +39,7 @@ def package_image(image, package, env):
     manifest = {
         "version": env["DIST_VERSION"],
         "architecture": env["ARCH"],
+        "target": target,
         "octopi_sha": env["GITHUB_SHA"],
         "custompios_sha": env["CUSTOMPIOS_SHA"],
         "base_image": (Path(env["RUNNER_TEMP"]) / "octopi-base.sha256").read_text().strip(),

@@ -4,6 +4,7 @@ set -euo pipefail
 root=$(mktemp -d)
 loop=
 cleanup() {
+    if mountpoint -q "$root/boot/efi"; then umount "$root/boot/efi"; fi
     if mountpoint -q "$root/dev"; then umount "$root/dev"; fi
     if mountpoint -q "$root/run"; then umount "$root/run"; fi
     if mountpoint -q "$root"; then umount "$root"; fi
@@ -33,3 +34,14 @@ if [[ ! -f "$root/etc/ssl/snakeoil.pem" ]]; then
     cfg=/run/haproxy.cfg
 fi
 chroot "$root" /usr/sbin/haproxy -c -f "$cfg"
+
+if [[ "${2:-}" == lepotato ]]; then
+    grep -qx 'VERSION_CODENAME=trixie' "$root/etc/os-release"
+    grep -Eq '^[^#[:space:]]+[[:space:]]+/boot/efi[[:space:]]+vfat[[:space:]]' "$root/etc/fstab"
+    mount -o ro "${loop}p1" "$root/boot/efi"
+    test -n "$(find "$root/boot/efi" -type f -iname '*.efi' -print -quit)"
+    for service in octoprint.service haproxy.service; do
+        systemctl --root="$root" is-enabled --quiet "$service"
+    done
+    unshare --net bash "$(dirname "$0")/test-lepotato-e2e.sh" "$root" "$cfg"
+fi

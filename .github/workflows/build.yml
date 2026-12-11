@@ -19,7 +19,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: guysoft/CustomPiOS
-          ref: devel
+          # Drop the feature-branch override after CustomPiOS #283 lands.
+          ref: ${{ github.ref == 'refs/heads/feature/lepotato-ci' && 'feature/artifact-promotion' || 'devel' }}
           persist-credentials: false
       - id: revision
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -34,8 +35,16 @@ jobs:
           # Built for the ARMv6 cores of the Raspberry Pi 1 / Zero
           - board: raspberrypiarmv6
             arch: armhf
+            target: armhf
+            variant: default
           - board: raspberrypiarm64
             arch: arm64
+            target: arm64
+            variant: default
+          - board: debian_lepotato
+            arch: arm64
+            target: lepotato
+            variant: lepotato
     steps:
       - name: 🏗 Install dependencies
         run: |
@@ -69,9 +78,13 @@ jobs:
           export DIST_PATH=$(pwd)
           export CUSTOM_PI_OS_PATH=$(cat custompios_path)
           export BASE_BOARD=${{ matrix.board }}
-          $CUSTOM_PI_OS_PATH/base_image_downloader_wrapper.sh
           directory="image-$BASE_BOARD"
           if [[ "$BASE_BOARD" == raspberrypiarmv6 ]]; then directory=image; fi
+          if [[ "$BASE_BOARD" == debian_lepotato ]]; then
+            bash ../scripts/download-lepotato-base.sh "$directory"
+          else
+            $CUSTOM_PI_OS_PATH/base_image_downloader_wrapper.sh
+          fi
           shopt -s nullglob
           files=("$directory"/*.img.xz "$directory"/*.zip)
           test "${#files[@]}" -eq 1
@@ -81,32 +94,35 @@ jobs:
         run: |
           sudo modprobe loop
           cd repository/src
-          sudo BASE_BOARD=${{ matrix.board }} bash -x ./build_dist
+          sudo BASE_BOARD=${{ matrix.board }} bash -x ./build_dist "${{ matrix.variant }}"
 
-      - name: 🧪 Check and package the built image
+      - name: ${{ matrix.target == 'lepotato' && '🧪 Le Potato end-to-end test and package image' || '🧪 Check and package the built image' }}
         env:
           ARCH: ${{ matrix.arch }}
+          TARGET: ${{ matrix.target }}
+          WORKSPACE: ${{ matrix.variant == 'default' && 'workspace' || format('workspace-{0}', matrix.variant) }}
           CUSTOMPIOS_SHA: ${{ needs.source.outputs.custompios }}
         run: |
           cd repository
           shopt -s nullglob
-          images=(src/workspace/*.img)
+          images=("src/$WORKSPACE/"*.img)
           test "${#images[@]}" -eq 1
-          sudo bash testing/check-image-config.sh "${images[0]}"
+          sudo bash testing/check-image-config.sh "${images[0]}" "$TARGET"
           source src/config
           python3 scripts/package-image.py "${images[0]}"
 
       - name: ⬆ Upload built image
+        if: matrix.target != 'lepotato'
         uses: actions/upload-artifact@v4
         with:
-          name: octopi-${{ matrix.arch }}
+          name: octopi-${{ matrix.target }}
           path: repository/src/workspace/*.img
           if-no-files-found: error
 
       - name: ⬆ Upload publish artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: octopi-publish-${{ matrix.arch }}
+          name: octopi-publish-${{ matrix.target }}
           path: repository/publish/
           compression-level: 0
           if-no-files-found: error
