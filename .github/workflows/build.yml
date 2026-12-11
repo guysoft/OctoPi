@@ -96,7 +96,7 @@ jobs:
           cd repository/src
           sudo BASE_BOARD=${{ matrix.board }} bash -x ./build_dist "${{ matrix.variant }}"
 
-      - name: 🧪 Check and package the built image
+      - name: ${{ matrix.target == 'lepotato' && '🧪 Le Potato end-to-end test and package image' || '🧪 Check and package the built image' }}
         env:
           ARCH: ${{ matrix.arch }}
           TARGET: ${{ matrix.target }}

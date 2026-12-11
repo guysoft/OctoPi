@@ -43,5 +43,5 @@ if [[ "${2:-}" == lepotato ]]; then
     for service in octoprint.service haproxy.service; do
         systemctl --root="$root" is-enabled --quiet "$service"
     done
-    unshare --net bash "$(dirname "$0")/test-image-web.sh" "$root" "$cfg"
+    unshare --net bash "$(dirname "$0")/test-lepotato-e2e.sh" "$root" "$cfg"
 fi
