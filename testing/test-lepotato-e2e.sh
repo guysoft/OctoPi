@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run in an isolated network namespace with the image mounted read-only.
+# Test the web stack in an isolated network namespace with the image mounted read-only.
 root=$1
 cfg=$2
 octoprint=
