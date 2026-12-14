@@ -28,3 +28,10 @@ jobs:
           xz -dc debian-13-base-arm64+aml-s905x-cc.img.xz | dd of=base.img bs=4M iflag=fullblock conv=sparse status=none
       - name: Compare loop partition and offset mounts
         run: sudo bash testing/verify-lepotato-mount.sh "$RUNNER_TEMP/artifact/"{base,built}.img
+      - name: Check out the PR fix
+        uses: actions/checkout@v4
+        with:
+          ref: 7bc8bc424a3b5234c98ef385562caa7dde0dfea8
+          path: pr
+      - name: Test the PR fix on the existing artifact
+        run: sudo bash pr/testing/check-image-config.sh "$RUNNER_TEMP/artifact/built.img" lepotato
