@@ -14,7 +14,12 @@ cleanup() {
 trap cleanup EXIT
 loop=$(losetup --find --show --read-only --partscan "$1")
 udevadm settle
-mount -o ro,noload "${loop}p2" "$root"
+if [[ "${2:-}" == lepotato ]]; then
+    # The Libre Computer Debian 13 image uses Btrfs, which has no ext4 journal.
+    mount -t btrfs -o ro,nologreplay "${loop}p2" "$root"
+else
+    mount -o ro,noload "${loop}p2" "$root"
+fi
 mount --bind /dev "$root/dev"
 mount -t tmpfs tmpfs "$root/run"
 mkdir -p "$root/run/sshd"

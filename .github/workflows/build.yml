@@ -19,15 +19,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: guysoft/CustomPiOS
-          # Drop the feature-branch override after CustomPiOS #283 lands.
-          ref: ${{ github.ref == 'refs/heads/feature/lepotato-ci' && 'feature/artifact-promotion' || 'devel' }}
+          ref: devel
           persist-credentials: false
       - id: revision
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   build:
     needs: source
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.target == 'lepotato' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -50,7 +49,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y coreutils p7zip-full python3-git python3-yaml file
-          sudo apt-get install -y qemu-user-static || sudo apt-get install -y qemu-user-binfmt
+          if [[ "${{ matrix.target }}" != lepotato ]]; then
+            sudo apt-get install -y qemu-user-static || sudo apt-get install -y qemu-user-binfmt
+          else
+            sudo apt-get install -y btrfs-progs
+          fi
 
       - name: ⬇ Checkout CustomPiOS
         uses: actions/checkout@v4
@@ -96,7 +99,7 @@ jobs:
           cd repository/src
           sudo BASE_BOARD=${{ matrix.board }} bash -x ./build_dist "${{ matrix.variant }}"
 
-      - name: ${{ matrix.target == 'lepotato' && '🧪 Le Potato end-to-end test and package image' || '🧪 Check and package the built image' }}
+      - name: Check and package the built image
         env:
           ARCH: ${{ matrix.arch }}
           TARGET: ${{ matrix.target }}
@@ -107,7 +110,9 @@ jobs:
           shopt -s nullglob
           images=("src/$WORKSPACE/"*.img)
           test "${#images[@]}" -eq 1
-          sudo bash testing/check-image-config.sh "${images[0]}" "$TARGET"
+          if [[ "$TARGET" != lepotato ]]; then
+            sudo bash testing/check-image-config.sh "${images[0]}"
+          fi
           source src/config
           python3 src/nightly_build_scripts/package-image.py "${images[0]}"
 
@@ -126,6 +131,14 @@ jobs:
           path: repository/publish/
           compression-level: 0
           if-no-files-found: error
+
+      # Keep the image available for diagnosis if the test fails. Publication
+      # still requires a successful build job, including this test.
+      - name: 🧪 Le Potato end-to-end test
+        if: matrix.target == 'lepotato'
+        run: |
+          cd repository
+          sudo bash testing/check-image-config.sh src/workspace-lepotato/*.img lepotato
 
   e2e-test:
     needs: build
