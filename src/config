@@ -11,7 +11,5 @@ export BASE_IMAGE_ENLARGEROOT=2000
 export BASE_IMAGE_RESIZEROOT=200
 
 if [[ "${BASE_BOARD:-}" == debian_lepotato ]]; then
-    # Le Potato uses Libre Computer firmware, not Raspberry Pi camera support.
-    export MODULES="base(network, disable-services(octopi), password-for-sudo)"
     export BASE_IMAGE_ENLARGEROOT=5300
 fi
