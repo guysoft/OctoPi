@@ -19,7 +19,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: guysoft/CustomPiOS
-          ref: devel
+          # Test the shared Le Potato fix before it lands on CustomPiOS devel.
+          ref: ${{ github.ref == 'refs/heads/feature/lepotato-ci' && '1435dd15cdefc81b580277d906670269a23e8bb2' || 'devel' }}
           persist-credentials: false
       - id: revision
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -96,7 +97,7 @@ jobs:
           cd repository/src
           sudo BASE_BOARD=${{ matrix.board }} bash -x ./build_dist
 
-      - name: Check and package the built image
+      - name: 🧪 Check and package the built image
         env:
           ARCH: ${{ matrix.arch }}
           TARGET: ${{ matrix.target }}

@@ -1,8 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-
-# Libre Computer mounts @home at /home on boot. Install the user's files
-# there during the build too, rather than under the hidden directory in @.
-root_device=$(findmnt --noheadings --nofsroot --output SOURCE --mountpoint /)
-mount -t btrfs -o subvol=@home "$root_device" /home
-# CustomPiOS unmounts /home with the other image mounts after the build.
