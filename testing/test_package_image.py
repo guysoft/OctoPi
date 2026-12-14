@@ -28,7 +28,7 @@ def test_package_image_cli(tmp_path, monkeypatch, arch):
         monkeypatch.setenv(key, value)
 
     subprocess.run(
-        ["bash", "-ec", 'source "$1/src/config"; python3 "$1/scripts/package-image.py" "$2"',
+        ["bash", "-ec", 'source "$1/src/config"; python3 "$1/src/nightly_build_scripts/package-image.py" "$2"',
          "package-image", str(REPO), str(image)],
         cwd=tmp_path,
         check=True,
