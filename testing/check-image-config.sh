@@ -5,6 +5,7 @@ root=$(mktemp -d)
 loop=
 cleanup() {
     if mountpoint -q "$root/boot/efi"; then umount "$root/boot/efi"; fi
+    if mountpoint -q "$root/home"; then umount "$root/home"; fi
     if mountpoint -q "$root/dev"; then umount "$root/dev"; fi
     if mountpoint -q "$root/run"; then umount "$root/run"; fi
     if mountpoint -q "$root"; then umount "$root"; fi
@@ -45,6 +46,10 @@ chroot "$root" /usr/sbin/haproxy -c -f "$cfg"
 
 if [[ "${2:-}" == lepotato ]]; then
     grep -qx 'VERSION_CODENAME=trixie' "$root/etc/os-release"
+    # Check the files first boot will see, not the directory hidden by /home.
+    mount -t btrfs -o ro,rescue=nologreplay,subvol=@home "${loop}p2" "$root/home"
+    test -s "$root/home/pi/.octoprint/config.yaml"
+    chroot "$root" /usr/bin/test -x /home/pi/oprint/bin/octoprint
     grep -Eq '^[^#[:space:]]+[[:space:]]+/boot/efi[[:space:]]+vfat[[:space:]]' "$root/etc/fstab"
     mount -o ro "${loop}p1" "$root/boot/efi"
     test -n "$(find "$root/boot/efi" -type f -iname '*.efi' -print -quit)"
