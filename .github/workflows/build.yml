@@ -94,7 +94,7 @@ jobs:
           test "${#images[@]}" -eq 1
           sudo bash testing/check-image-config.sh "${images[0]}"
           source src/config
-          python3 scripts/package-image.py "${images[0]}"
+          python3 src/nightly_build_scripts/package-image.py "${images[0]}"
 
       - name: ⬆ Upload built image
         uses: actions/upload-artifact@v4
