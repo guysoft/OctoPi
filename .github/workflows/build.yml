@@ -3,6 +3,7 @@ name: Build Image
 on:
   repository_dispatch:
   push:
+    branches-ignore: [verify/lepotato-mount]
   schedule:
     - cron: '0 0 * * *'
 

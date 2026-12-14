@@ -1,0 +1,30 @@
+name: Verify Le Potato mount
+
+on:
+  push:
+    branches: [verify/lepotato-mount]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the exact CI image and official base
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49283249830 -n octopi-publish-lepotato -D "$RUNNER_TEMP/artifact"
+          cd "$RUNNER_TEMP/artifact"
+          archive=$(jq -r .archive provenance.json)
+          printf '%s  %s\n' "$(jq -r .entry.image_download_sha256 provenance.json)" "$archive" | sha256sum -c
+          unzip -p "$archive" "${archive%.zip}.img" | dd of=built.img bs=4M iflag=fullblock conv=sparse status=none
+          printf '%s  built.img\n' "$(jq -r .entry.extract_sha256 provenance.json)" | sha256sum -c
+          rm "$archive"
+          bash "$GITHUB_WORKSPACE/scripts/download-lepotato-base.sh" .
+          xz -dc debian-13-base-arm64+aml-s905x-cc.img.xz | dd of=base.img bs=4M iflag=fullblock conv=sparse status=none
+      - name: Compare loop partition and offset mounts
+        run: sudo bash testing/verify-lepotato-mount.sh "$RUNNER_TEMP/artifact/"{base,built}.img
