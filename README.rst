@@ -106,6 +106,15 @@ You can build it by issuing the following commands::
     sudo modprobe loop
     sudo bash -x ./build_dist
     
+Building for Le Potato
+~~~~~~~~~~~~~~~~~~~~~~
+
+From ``src``, with CustomPiOS configured as above, download the Debian base
+image and select the board. No build variant is needed::
+
+    bash nightly_build_scripts/download-lepotato-base.sh image-debian_lepotato
+    sudo BASE_BOARD=debian_lepotato ./build_dist
+
 Building OctoPi Variants
 ~~~~~~~~~~~~~~~~~~~~~~~~
 

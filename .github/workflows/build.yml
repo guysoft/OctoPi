@@ -35,15 +35,12 @@ jobs:
           - board: raspberrypiarmv6
             arch: armhf
             target: armhf
-            variant: default
           - board: raspberrypiarm64
             arch: arm64
             target: arm64
-            variant: default
           - board: debian_lepotato
             arch: arm64
             target: lepotato
-            variant: lepotato
     steps:
       - name: 🏗 Install dependencies
         run: |
@@ -84,7 +81,7 @@ jobs:
           directory="image-$BASE_BOARD"
           if [[ "$BASE_BOARD" == raspberrypiarmv6 ]]; then directory=image; fi
           if [[ "$BASE_BOARD" == debian_lepotato ]]; then
-            bash ../scripts/download-lepotato-base.sh "$directory"
+            bash nightly_build_scripts/download-lepotato-base.sh "$directory"
           else
             $CUSTOM_PI_OS_PATH/base_image_downloader_wrapper.sh
           fi
@@ -97,18 +94,17 @@ jobs:
         run: |
           sudo modprobe loop
           cd repository/src
-          sudo BASE_BOARD=${{ matrix.board }} bash -x ./build_dist "${{ matrix.variant }}"
+          sudo BASE_BOARD=${{ matrix.board }} bash -x ./build_dist
 
       - name: Check and package the built image
         env:
           ARCH: ${{ matrix.arch }}
           TARGET: ${{ matrix.target }}
-          WORKSPACE: ${{ matrix.variant == 'default' && 'workspace' || format('workspace-{0}', matrix.variant) }}
           CUSTOMPIOS_SHA: ${{ needs.source.outputs.custompios }}
         run: |
           cd repository
           shopt -s nullglob
-          images=("src/$WORKSPACE/"*.img)
+          images=(src/workspace/*.img)
           test "${#images[@]}" -eq 1
           if [[ "$TARGET" != lepotato ]]; then
             sudo bash testing/check-image-config.sh "${images[0]}"
@@ -138,7 +134,7 @@ jobs:
         if: matrix.target == 'lepotato'
         run: |
           cd repository
-          sudo bash testing/check-image-config.sh src/workspace-lepotato/*.img lepotato
+          sudo bash testing/check-image-config.sh src/workspace/*.img lepotato
 
   e2e-test:
     needs: build

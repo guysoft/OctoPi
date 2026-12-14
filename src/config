@@ -9,3 +9,13 @@ export RPI_IMAGER_ICON="https://raw.githubusercontent.com/guysoft/OctoPi/devel/m
 
 export BASE_IMAGE_ENLARGEROOT=2000
 export BASE_IMAGE_RESIZEROOT=200
+
+if [[ "${BASE_BOARD:-}" == debian_lepotato ]]; then
+    # Le Potato uses Libre Computer firmware, not Raspberry Pi camera support.
+    export MODULES="base(network, disable-services(octopi), password-for-sudo)"
+    export BASE_ADD_USER=yes
+    export BASE_ROOT_PARTITION=2
+    export BASE_BOOT_PARTITION=1
+    export BASE_IMAGE_ENLARGEROOT=5300
+    export BASE_PRESCRIPT="${DIST_PATH}/boards/debian_lepotato"
+fi
