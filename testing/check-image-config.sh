@@ -15,8 +15,11 @@ trap cleanup EXIT
 loop=$(losetup --find --show --read-only --partscan "$1")
 udevadm settle
 if [[ "${2:-}" == lepotato ]]; then
-    # The Libre Computer Debian 13 image uses Btrfs, which has no ext4 journal.
-    mount -t btrfs -o ro,nologreplay "${loop}p2" "$root"
+    # Use the Btrfs rescue option to avoid replaying the log on a read-only image.
+    if ! mount -t btrfs -o ro,rescue=nologreplay "${loop}p2" "$root"; then
+        dmesg | tail -24 >&2
+        exit 1
+    fi
 else
     mount -o ro,noload "${loop}p2" "$root"
 fi
