@@ -21,6 +21,10 @@ def test_package_image_cli(tmp_path, monkeypatch, target, arch, base, stem):
     sidecar = image.parent / "ffmpeg-hls-arm.tar.gz"
     sidecar.write_bytes(b"test ffmpeg")
     (tmp_path / "octopi-base.sha256").write_text("base-checksum  image.img.xz\n")
+    if target == "lepotato":
+        source = {"url": "https://example.org/base.img.xz", "release_date": "2026-12-04",
+                  "extract_sha256": "a" * 64}
+        (tmp_path / "octopi-base-source.json").write_text(json.dumps(source))
     for key, value in {
         "RUNNER_TEMP": str(tmp_path),
         "ARCH": arch,
@@ -50,6 +54,10 @@ def test_package_image_cli(tmp_path, monkeypatch, target, arch, base, stem):
     assert manifest["architecture"] == arch
     assert manifest["target"] == target
     assert manifest["base_image"] == "base-checksum  image.img.xz"
+    if target == "lepotato":
+        assert manifest["base_image_source"] == source
+    else:
+        assert "base_image_source" not in manifest
     assert manifest["entry"]["description"]
     assert manifest["entry"]["extract_sha256"] == hashlib.sha256(image.read_bytes()).hexdigest()
     assert manifest["entry"]["image_download_sha256"] == hashlib.sha256(archive.read_bytes()).hexdigest()

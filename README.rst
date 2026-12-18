@@ -112,8 +112,14 @@ Building for Le Potato
 From ``src``, with CustomPiOS configured as above, download the Debian base
 image and select the board. No build variant is needed::
 
-    bash nightly_build_scripts/download-lepotato-base.sh image-debian_lepotato
+    export DIST_PATH="$PWD"
+    export CUSTOM_PI_OS_PATH="$(cat custompios_path)"
+    bash "$CUSTOM_PI_OS_PATH/nightly_build_scripts/custompios_nightly_build" \
+        --board debian_lepotato --download --download-only
     sudo BASE_BOARD=debian_lepotato ./build_dist
+
+The downloader selects the newest matching Debian 13 console image from
+Libre Computer's feed. CI records the selected URL and its verified checksum.
 
 Building OctoPi Variants
 ~~~~~~~~~~~~~~~~~~~~~~~~

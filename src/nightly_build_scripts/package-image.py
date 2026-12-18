@@ -57,6 +57,9 @@ def package_image(image, package, env):
             "init_format": "systemd",
         },
     }
+    base_source = Path(env["RUNNER_TEMP"]) / "octopi-base-source.json"
+    if target == "lepotato":
+        manifest["base_image_source"] = json.loads(base_source.read_text())
     (package / "provenance.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
 

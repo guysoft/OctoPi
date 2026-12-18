@@ -19,8 +19,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: guysoft/CustomPiOS
-          # Test the shared Le Potato fix before it lands on CustomPiOS devel.
-          ref: ${{ github.ref == 'refs/heads/feature/lepotato-ci' && '1435dd15cdefc81b580277d906670269a23e8bb2' || 'devel' }}
+          # Test the shared Le Potato changes before they land on CustomPiOS devel.
+          ref: ${{ github.ref == 'refs/heads/feature/lepotato-ci' && '9d08f7257da2a10355ef429c34d18e3829398477' || 'devel' }}
           persist-credentials: false
       - id: revision
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -81,11 +81,9 @@ jobs:
           export BASE_BOARD=${{ matrix.board }}
           directory="image-$BASE_BOARD"
           if [[ "$BASE_BOARD" == raspberrypiarmv6 ]]; then directory=image; fi
-          if [[ "$BASE_BOARD" == debian_lepotato ]]; then
-            bash nightly_build_scripts/download-lepotato-base.sh "$directory"
-          else
-            $CUSTOM_PI_OS_PATH/base_image_downloader_wrapper.sh
-          fi
+          export BASE_IMAGE_PROVENANCE="$RUNNER_TEMP/octopi-base-source.json"
+          bash "$CUSTOM_PI_OS_PATH/nightly_build_scripts/custompios_nightly_build" \
+            --board "$BASE_BOARD" --download --download-only
           shopt -s nullglob
           files=("$directory"/*.img.xz "$directory"/*.zip)
           test "${#files[@]}" -eq 1
