@@ -66,9 +66,15 @@ Features
 Developing
 ----------
 
-GitHub Actions builds and tests the armhf and arm64 images here. The
+GitHub Actions builds the Raspberry Pi armhf and arm64 images and the Debian
+arm64 beta image for Libre Computer Le Potato (AML-S905X-CC). The Raspberry Pi
+arm64 image also runs an end-to-end test in QEMU. The Le Potato end-to-end
+test checks the EFI partition and enabled services, then loads the OctoPrint
+setup wizard through HAProxy using binaries from the built image. It does not
+boot the board or test physical peripherals. The
 `OctoPi-CI repository <https://github.com/guysoft/OctoPi-CI>`_ publishes
-the tested nightly images and updates the Raspberry Pi Imager feed.
+the nightly images, promotes selected builds to RC and stable without
+rebuilding, and updates the Raspberry Pi Imager feed.
 
 Requirements
 ~~~~~~~~~~~~
@@ -100,6 +106,21 @@ You can build it by issuing the following commands::
     sudo modprobe loop
     sudo bash -x ./build_dist
     
+Building for Le Potato
+~~~~~~~~~~~~~~~~~~~~~~
+
+From ``src``, with CustomPiOS configured as above, download the Debian base
+image and select the board. No build variant is needed::
+
+    export DIST_PATH="$PWD"
+    export CUSTOM_PI_OS_PATH="$(cat custompios_path)"
+    bash "$CUSTOM_PI_OS_PATH/nightly_build_scripts/custompios_nightly_build" \
+        --board debian_lepotato --download --download-only
+    sudo BASE_BOARD=debian_lepotato ./build_dist
+
+The downloader selects the newest matching Debian 13 console image from
+Libre Computer's feed. CI records the selected URL and its verified checksum.
+
 Building OctoPi Variants
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
