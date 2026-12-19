@@ -9,3 +9,7 @@ export RPI_IMAGER_ICON="https://raw.githubusercontent.com/guysoft/OctoPi/devel/m
 
 export BASE_IMAGE_ENLARGEROOT=2000
 export BASE_IMAGE_RESIZEROOT=200
+
+if [[ "${BASE_BOARD:-}" == debian_lepotato ]]; then
+    export BASE_IMAGE_ENLARGEROOT=5300
+fi
